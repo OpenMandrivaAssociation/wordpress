@@ -1,8 +1,6 @@
-#define beta RC3
-
 Summary:	Personal publishing platform
 Name:		wordpress
-Version:	7.1.5%{?beta:~%{beta}}
+Version:	7.2
 Release:	1
 License:	GPLv2+
 Group:		System/Servers
