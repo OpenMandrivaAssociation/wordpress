@@ -1,12 +1,14 @@
 Summary:	Personal publishing platform
 Name:		wordpress
 Version:	7.2
-Release:	1
+Release:	2
 License:	GPLv2+
 Group:		System/Servers
 URL:		https://wordpress.org/
 Source0:	http://wordpress.org/%{name}-%(echo %{version} |sed -e 's,~,-,g').tar.gz
 Source1:	README.install.omv
+Source2:	gsw-rm-languages.php
+Source3:	wordpress-7.2-gsw-rm-l10n.tar.xz
 Requires:	php-mysqli
 Requires:	php-mysqlnd
 Requires:	php-gd
@@ -24,6 +26,7 @@ BuildArch:	noarch
 
 %patchlist
 wordpress-7.0-config.patch
+wordpress-gsw-rm-languages.patch
 
 %description
 WordPress is a state-of-the-art, semantic, personal publishing platform with a
@@ -80,6 +83,11 @@ install -d %{buildroot}%{_sysconfdir}/%{name}
 install -d %{buildroot}/srv/www/%{name}
 
 cp -aRf * %{buildroot}/srv/www/%{name}/
+
+# gsw_CH (Schwiizertüütsch) and rm_CH (Rumantsch Grischun). Machine-assisted,
+# not human-reviewed. These are not de_CH and not roh.
+tar -C %{buildroot}/srv/www/%{name} -xf %{SOURCE3}
+install -D -m 644 %{SOURCE2} %{buildroot}/srv/www/%{name}/wp-content/mu-plugins/gsw-rm-languages.php
 
 # Activate config and move it to %{_sysconfdir} so it gets backed up
 mkdir -p %{buildroot}%{_sysconfdir}/%{name}

@@ -1,0 +1,70 @@
+--- wordpress/wp-includes/l10n.php	2026-10-07 19:34:51.087376117 +0200
++++ wordpress/wp-includes/l10n.php	2026-12-14 10:32:11.014086199 +0100
+@@ -1943,11 +1943,24 @@
+ 			// Remove installed language from available translations.
+ 			unset( $translations[ $locale ] );
+ 		} else {
+-			$languages[] = array(
+-				'language'    => $locale,
+-				'native_name' => $locale,
+-				'lang'        => '',
++			// Local catalogs that wordpress.org does not list.
++			$local_names = array(
++				'gsw_CH' => array( 'Schwiizertüütsch', 'gsw' ),
++				'rm_CH'  => array( 'Rumantsch Grischun', 'rm' ),
+ 			);
++			if ( isset( $local_names[ $locale ] ) ) {
++				$languages[] = array(
++					'language'    => $locale,
++					'native_name' => $local_names[ $locale ][0],
++					'lang'        => $local_names[ $locale ][1],
++				);
++			} else {
++				$languages[] = array(
++					'language'    => $locale,
++					'native_name' => $locale,
++					'lang'        => '',
++				);
++			}
+ 		}
+ 	}
+ 
+--- wordpress/wp-admin/includes/translation-install.php	2026-07-13 17:00:52.622499942 +0200
++++ wordpress/wp-admin/includes/translation-install.php	2026-12-14 10:32:11.014190090 +0100
+@@ -168,14 +168,15 @@
+ 	if ( ! wp_installing() ) {
+ 		$translations = get_site_transient( 'available_translations' );
+ 		if ( false !== $translations ) {
+-			return $translations;
++			return apply_filters( 'wp_available_translations', $translations );
+ 		}
+ 	}
+ 
+ 	$api = translations_api( 'core', array( 'version' => wp_get_wp_version() ) );
+ 
+ 	if ( is_wp_error( $api ) || empty( $api['translations'] ) ) {
+-		return array();
++		// Do not cache the failure. Local catalogs are merged on the way out.
++		return apply_filters( 'wp_available_translations', array() );
+ 	}
+ 
+ 	$translations = array();
+@@ -188,7 +189,17 @@
+ 		set_site_transient( 'available_translations', $translations, 3 * HOUR_IN_SECONDS );
+ 	}
+ 
+-	return $translations;
++	/**
++	 * Filters the core translations offered in the language picker.
++	 *
++	 * Runs on the cached list, the live API list, and an empty list when the
++	 * API request failed. The transient itself stays the wordpress.org list.
++	 *
++	 * @since 7.2.0
++	 *
++	 * @param array $translations Translations keyed by language code.
++	 */
++	return apply_filters( 'wp_available_translations', $translations );
+ }
+ 
+ /**
